@@ -26,7 +26,8 @@ is no application source code here — this repo's job is to build and package F
   - `exram-start-message.patch` — stamps the FreeSwitch startup log line with "ExRam Custom Build" plus
     the image version (`src/switch_core.c`); the version string is templated in via `sed` in the
     Dockerfile using the `version`/`versionHeight`/`alpineVersion` build args.
-- `entrypoint.sh` — container entrypoint (`CMD`): starts `fail2ban-server` in the background, then runs
+- `entrypoint.sh` — container entrypoint (`CMD`): starts fail2ban via `fail2ban-client -x start` (`-x` clears a
+  stale socket left by a container restart, which would otherwise keep fail2ban from starting), then runs
   `freeswitch -nonat` in the foreground.
 - `.github/workflows/build.yml` — CI. On push to `main`, computes version numbers from the APKBUILD
   `pkgver`/`pkgrel` and the aports submodule's tag/commit count, builds the multi-stage Dockerfile for
