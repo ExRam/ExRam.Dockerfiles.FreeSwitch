@@ -27,7 +27,7 @@ RUN sed -i "/^source=/ s/$/\tadd-traceparent-to-logs.patch/" APKBUILD && \
     sed -i "s/ExRam Custom Build/ExRam Custom Build $version.$versionHeight on Alpine $alpineVersion/g" exram-start-message.patch && \
     sed -i "s/#event_handlers\/mod_fail2ban/event_handlers\/mod_fail2ban/" modules.conf && \
     abuild checksum && \
-    abuild -r
+    abuild -r -P /home/freeswitch/packages
 
 FROM alpine:$alpineVersion AS freeswitch
 ARG version
