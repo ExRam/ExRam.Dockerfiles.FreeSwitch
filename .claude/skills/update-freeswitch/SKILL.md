@@ -17,6 +17,30 @@ Treat every bump as requiring real verification, not a blind `sed`.
 Target version for this run: **$ARGUMENTS** (e.g. `1.12.0`). If not given, ask the user which version to
 target.
 
+## 0. Prefer an upstream Alpine release over our own packaging
+
+The submodule should point at an **upstream Alpine aports commit** (a release tag like `v3.25.0`), and we
+build from Alpine's APKBUILD as is. Alpine's maintainers know the packaging better; our own branch with
+APKBUILD fixes (like `freeswitch-1.11.0`) is only a stopgap for while Alpine lags behind, and is
+dropped as soon as an Alpine release ships the target version. Their fixes are not carried over, unless
+the upstream build is actually broken.
+
+So first check whether an Alpine release tag already ships the target version:
+
+```sh
+git -C aports remote get-url upstream || git -C aports remote add upstream https://github.com/alpinelinux/aports.git
+git -C aports ls-remote --refs --sort=-v:refname upstream 'refs/tags/v3.*' | grep -v '_rc' | head -5
+git -C aports fetch upstream tag <tag> --no-tags
+git -C aports show <tag>:main/freeswitch/APKBUILD | grep -E '^pkg(ver|rel)='
+```
+
+If one does: check out that tag in the submodule and skip to step 6 (real build) — steps 1–5 don't apply.
+The ExRam fork must carry the tag too (`git -C aports push origin <tag>`, ask first), otherwise CI can't
+check out the submodule commit and `git describe` can't derive `alpineVersion`. Never delete an earlier own
+branch or tag in the fork: old image tags of this repo reference its commits.
+
+Only if no Alpine release ships it yet, continue with the own-branch procedure below.
+
 ## 1. Establish the starting point
 
 ```sh
@@ -144,7 +168,7 @@ check — they cannot catch a real `abuild`/compiler failure. Check `which podma
 present, actually run the build rather than stopping at dry-run verification:
 
 ```sh
-podman build --build-arg version=$ARGUMENTS-r0 --build-arg versionHeight=0 --build-arg alpineVersion=<current-alpine-tag> . 2>&1 | tee /tmp/build.log
+podman build --build-arg version=<pkgver>-r<pkgrel> --build-arg versionHeight=0 --build-arg alpineVersion=<current-alpine-tag> . 2>&1 | tee /tmp/build.log
 ```
 
 (`versionHeight`/`alpineVersion` don't affect whether it builds — any values work for a local check. The
